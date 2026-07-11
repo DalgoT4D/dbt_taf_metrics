@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: taf
+          POSTGRES_PASSWORD: taf
+          POSTGRES_DB: taf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGPASSWORD: taf
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt
+        run: pip install dbt-postgres
+
+      - name: Load fixtures
+        run: psql -h localhost -U taf -d taf_test -v ON_ERROR_STOP=1 -f integration_tests/fixtures/postgres_fixtures.sql
+
+      - name: dbt build
+        working-directory: integration_tests
+        run: |
+          dbt deps --profiles-dir .
+          dbt build --profiles-dir .
+
+      - name: Verify metric values
+        run: psql -h localhost -U taf -d taf_test -v ON_ERROR_STOP=1 -f integration_tests/fixtures/postgres_assertions.sql
+
+  # BigQuery job (chat models) — enable once a CI service account exists:
+  # mirrors the postgres job with dbt-bigquery, fixture datasets created via
+  # bq/DDL from fixtures/bigquery_fixtures.sql, sources: [glific, turn].

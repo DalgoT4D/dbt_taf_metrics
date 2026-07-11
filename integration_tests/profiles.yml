@@ -1,0 +1,12 @@
+taf_metrics_integration_tests:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('TAF_PG_HOST', 'localhost') }}"
+      port: "{{ env_var('TAF_PG_PORT', '5432') | as_number }}"
+      user: "{{ env_var('TAF_PG_USER', 'taf') }}"
+      password: "{{ env_var('TAF_PG_PASSWORD', 'taf') }}"
+      dbname: "{{ env_var('TAF_PG_DB', 'taf_test') }}"
+      schema: analytics
+      threads: 1
