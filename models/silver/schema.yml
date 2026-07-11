@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: survey_answers
+    description: >
+      QuestionsDB: one row per (submission x question), unified across
+      SurveyCTO / KoboToolbox / CommCare. All answers are strings; typing
+      happens downstream. Phase 2 adds question_label, question_type,
+      answer_label from the connector definition streams.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_system, submission_id, question_path]
+    columns:
+      - name: source_system
+        tests:
+          - not_null
+          - accepted_values:
+              values: [surveycto, kobotoolbox, commcare]
+      - name: submission_id
+        tests: [not_null]
+      - name: question_path
+        tests: [not_null]
+      - name: question
+        tests: [not_null]
+
+  - name: survey_submissions
+    description: One row per unique survey submission.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_system, submission_id]
+    columns:
+      - name: submission_id
+        tests: [not_null]
+
+  - name: survey_workers
+    description: Worker (enumerator) dimension derived from submissions.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_system, worker_id]
+
+  - name: messages
+    description: >
+      One row per chat message across Glific / Turn.io, per the standardized
+      metrics spec. user_id is a join-preserving hash of the contact's
+      normalized phone number.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_system, message_id]
+    columns:
+      - name: message_id
+        tests: [not_null]
+      - name: created_at
+        tests: [not_null]
+      - name: sender_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: [user, assistant, system]
+
+  - name: contacts
+    description: One row per chat user (hashed id; no raw PII).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_system, user_id]
+
+  - name: contact_properties
+    description: Long-format user properties (user_id, property, value).
+    columns:
+      - name: property
+        tests: [not_null]

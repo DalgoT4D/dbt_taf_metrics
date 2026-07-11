@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: metrics_chat_activity
+    description: >
+      DAU / rolling WAU / rolling MAU per day, cut by user property
+      (property='_all' aggregates everyone). Spec: chat core metrics.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [date, property, value]
+
+  - name: metrics_chat_retention
+    description: Day-N retention curve (cohort = first active day).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [cohort_date, day_number]
+
+  - name: metrics_chat_volume
+    description: Daily message volume by source and sender_type.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [date, source_system, sender_type]
+
+  - name: metrics_survey_activity
+    description: >
+      Daily Active Workers, rolling WAW/MAW, daily submission volume, average
+      submissions per active worker. Spec: survey activity metrics.
+    columns:
+      - name: date
+        tests: [not_null, unique]
+
+  - name: metrics_survey_quality
+    description: Daily location completeness and answers-per-submission by survey.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [date, source_system, survey_id]
+
+  - name: metrics_survey_versions
+    description: Daily submission counts per survey version (form-version compliance).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [date, source_system, survey_id, survey_version]

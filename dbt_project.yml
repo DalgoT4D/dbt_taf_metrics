@@ -1,0 +1,19 @@
+name: 'dbt_taf_metrics'
+version: '0.1.0'
+config-version: 2
+require-dbt-version: [">=1.5.0", "<2.0.0"]
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+models:
+  dbt_taf_metrics:
+    staging:
+      +materialized: view
+      +schema: taf_metrics_staging
+    silver:
+      +materialized: table
+      +schema: taf_metrics
+    metrics:
+      +materialized: table
+      +schema: taf_metrics
