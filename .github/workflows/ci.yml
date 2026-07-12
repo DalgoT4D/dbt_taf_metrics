@@ -48,6 +48,44 @@ jobs:
       - name: Verify metric values
         run: psql -h localhost -U taf -d taf_test -v ON_ERROR_STOP=1 -f integration_tests/fixtures/postgres_assertions.sql
 
-  # BigQuery job (chat models) — enable once a CI service account exists:
-  # mirrors the postgres job with dbt-bigquery, fixture datasets created via
-  # bq/DDL from fixtures/bigquery_fixtures.sql, sources: [glific, turn].
+  # Chat models run on BigQuery only (transforms live in the Glific/Turn
+  # export project). Gated on a repo variable so forks/CI without a service
+  # account skip it. To enable: set repo variable RUN_BQ_INTEGRATION=true,
+  # variable TAF_BQ_PROJECT, and secret TAF_BQ_KEYFILE_JSON (service-account
+  # key with BigQuery dataset create/query rights).
+  bigquery-integration:
+    runs-on: ubuntu-latest
+    if: ${{ vars.RUN_BQ_INTEGRATION == 'true' }}
+    env:
+      TAF_BQ_PROJECT: ${{ vars.TAF_BQ_PROJECT }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt
+        run: pip install dbt-bigquery
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.TAF_BQ_KEYFILE_JSON }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Write keyfile for dbt
+        run: echo '${{ secrets.TAF_BQ_KEYFILE_JSON }}' > /tmp/bq-keyfile.json
+
+      - name: Load fixtures
+        run: bq query --project_id="$TAF_BQ_PROJECT" --use_legacy_sql=false < integration_tests/fixtures/bigquery_fixtures.sql
+
+      - name: dbt build (chat sources)
+        working-directory: integration_tests
+        run: |
+          dbt deps --profiles-dir .
+          dbt build --profiles-dir . --target bigquery --vars '{taf_metrics: {sources: [glific, turn], glific: {schema: taf_ci_glific}, turn: {schema: taf_ci_turn}, user_properties: [language, district], pii_salt: test-salt, mask_pii: true, start_date: "2026-06-28"}}'
+
+      - name: Verify metric values
+        run: bq query --project_id="$TAF_BQ_PROJECT" --use_legacy_sql=false < integration_tests/fixtures/bigquery_assertions.sql
