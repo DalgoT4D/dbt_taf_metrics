@@ -10,3 +10,12 @@ taf_metrics_integration_tests:
       dbname: "{{ env_var('TAF_PG_DB', 'taf_test') }}"
       schema: analytics
       threads: 1
+    bigquery:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('TAF_BQ_PROJECT', '') }}"
+      dataset: analytics_ci
+      keyfile: "{{ env_var('TAF_BQ_KEYFILE', '/tmp/bq-keyfile.json') }}"
+      threads: 1
+      job_execution_timeout_seconds: 300
+      location: "{{ env_var('TAF_BQ_LOCATION', 'US') }}"
