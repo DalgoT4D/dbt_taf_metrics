@@ -43,6 +43,11 @@ vars:
     kobotoolbox:
       schema: staging                     # where Airbyte lands the form tables
       tables: [enrollment, daily_issue_form]
+      definitions_table: asset_contents   # connector >= 0.4.0; enables question
+                                          # labels + choice decoding (Phase 2)
+      form_map:                           # only needed when a form's display name
+        enrollment: aBcDeF123             # doesn't normalize to its table name;
+                                          # {table_name: asset_uid}
     glific:
       database: my-gcp-project            # BigQuery project of the Glific export
       schema: glific_export               # export dataset
@@ -65,12 +70,26 @@ into silver or metrics models.
 - Survey models: PostgreSQL and BigQuery (adapter-dispatched `melt_json`).
 - Chat models: BigQuery only (they run inside the Glific/Turn export project).
 
+## Question definitions (Phase 2)
+
+With a definition stream configured (`definitions_table`), the package builds
+`survey_questions` + `survey_choices` dims and enriches `survey_answers` with
+`question_label`, `question_type`, `choice_list`, `question_order`,
+`answer_label` (decoded choice), and `definition_version`. Multi-select
+answers additionally explode to one-row-per-choice in `survey_answer_choices`.
+Without definitions those columns are emitted as nulls — the schema is stable
+either way, and the spec metrics never require them.
+
+Supported today: KoboToolbox (`asset_contents` stream, connector >= 0.4.0).
+SurveyCTO (`form_definitions`) and CommCare (`application_questions`) join the
+`taf_definition_sources` list as their connector streams land.
+
 ## Known v1 limitations
 
 - CommCare: nested form groups are melted one level deep (nested objects emit
   as JSON strings); recursive descent lands with the Phase-2 definition streams.
-- Question labels / choice-label decoding require the Phase-2 connector
-  definition streams (`survey_questions` model); until then `survey_answers`
-  carries names and raw answers only — the spec metrics don't need labels.
+- Kobo definitions cover only the currently deployed form version; submissions
+  made under older versions fall back to the current definition
+  (`definition_version` exposes what was joined).
 - Sources are referenced by schema/table vars rather than dbt `source()`
   entries (form tables are dynamic per org), so source freshness isn't tracked.

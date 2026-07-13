@@ -25,8 +25,41 @@ create table staging.daily_issue_form (
   _airbyte_raw_id varchar, _airbyte_extracted_at timestamptz, _airbyte_meta jsonb
 );
 insert into staging.daily_issue_form values
- (10, '{"_id":10,"_uuid":"kobo-uuid-10","_submission_time":"2026-07-02T08:00:00","_submitted_by":"worker_a","__version__":"vDIF1","issue_type":"outage","severity":"3"}',
+ (10, '{"_id":10,"_uuid":"kobo-uuid-10","_submission_time":"2026-07-02T08:00:00","_submitted_by":"worker_a","__version__":"vDIF1","issue_type":"outage water","severity":"3"}',
   null,null,'2026-07-02T08:00:00','r10','2026-07-02 09:00:00+00','{}');
+
+-- KoboToolbox asset_contents stream (source-kobotoolbox >= 0.4.0): form
+-- definitions, one row per content.survey / content.choices row.
+-- The Enrollment asset's display name would NOT normalize to its table name
+-- (tests the form_map override); Daily Issue Form exercises the heuristic.
+create table staging.asset_contents (
+  asset_uid varchar, asset_name varchar, version_id varchar, sheet varchar,
+  row_index numeric, "row" jsonb, translations jsonb,
+  _airbyte_raw_id varchar, _airbyte_extracted_at timestamptz, _airbyte_meta jsonb
+);
+insert into staging.asset_contents values
+ ('aEnroll123','Enrollment Survey 2026!','vXYZ1','survey',0,
+  '{"type":"begin_group","name":"group_a","$xpath":"group_a"}','["English (en)"]','d0','2026-07-02 11:00:00+00','{}'),
+ ('aEnroll123','Enrollment Survey 2026!','vXYZ1','survey',1,
+  '{"type":"select_one","name":"consent","$xpath":"group_a/consent","label":["Do you consent?"],"select_from_list_name":"yesno","required":"true"}','["English (en)"]','d1','2026-07-02 11:00:00+00','{}'),
+ ('aEnroll123','Enrollment Survey 2026!','vXYZ1','survey',2,
+  '{"type":"integer","name":"hh_size","$xpath":"group_a/hh_size","label":["Household size"]}','["English (en)"]','d2','2026-07-02 11:00:00+00','{}'),
+ ('aEnroll123','Enrollment Survey 2026!','vXYZ1','survey',3,
+  '{"type":"end_group"}','["English (en)"]','d3','2026-07-02 11:00:00+00','{}'),
+ ('aEnroll123','Enrollment Survey 2026!','vXYZ1','survey',4,
+  '{"type":"text","name":"comments","$xpath":"comments","label":["Comments"]}','["English (en)"]','d4','2026-07-02 11:00:00+00','{}'),
+ ('aEnroll123','Enrollment Survey 2026!','vXYZ1','choices',0,
+  '{"list_name":"yesno","name":"yes","label":["Yes"]}','["English (en)"]','d5','2026-07-02 11:00:00+00','{}'),
+ ('aEnroll123','Enrollment Survey 2026!','vXYZ1','choices',1,
+  '{"list_name":"yesno","name":"no","label":["No"]}','["English (en)"]','d6','2026-07-02 11:00:00+00','{}'),
+ ('aDIF456','Daily Issue Form','vDIF1','survey',0,
+  '{"type":"select_multiple","name":"issue_type","$xpath":"issue_type","label":["Issue type"],"select_from_list_name":"issues"}','["English (en)"]','d7','2026-07-02 11:00:00+00','{}'),
+ ('aDIF456','Daily Issue Form','vDIF1','survey',1,
+  '{"type":"integer","name":"severity","$xpath":"severity","label":["Severity (1-5)"]}','["English (en)"]','d8','2026-07-02 11:00:00+00','{}'),
+ ('aDIF456','Daily Issue Form','vDIF1','choices',0,
+  '{"list_name":"issues","name":"outage","label":["Power outage"]}','["English (en)"]','d9','2026-07-02 11:00:00+00','{}'),
+ ('aDIF456','Daily Issue Form','vDIF1','choices',1,
+  '{"list_name":"issues","name":"water","label":["Water supply"]}','["English (en)"]','d10','2026-07-02 11:00:00+00','{}');
 
 -- SurveyCTO: KEY / data / SubmissionDate ("Mon D, YYYY H:MM:SS AM") / endtime
 create table staging.household_survey (
