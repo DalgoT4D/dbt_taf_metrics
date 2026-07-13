@@ -21,6 +21,22 @@
   {{ return(rel) }}
 {% endmacro %}
 
+{#- Survey sources with form definitions configured AND implemented. A source
+    joins question labels/choices only when its connector ships a definition
+    stream (kobotoolbox: asset_contents, >= 0.4.0) and the org sets
+    taf_metrics.<source>.definitions_table. surveycto/commcare join this list
+    as their connector streams land. -#}
+{% macro taf_definition_sources() %}
+  {%- set implemented = ['kobotoolbox'] -%}
+  {%- set out = [] -%}
+  {%- for s in implemented -%}
+    {%- if s in taf_config().get('sources', []) and taf_config().get(s, {}).get('definitions_table') is not none -%}
+      {%- do out.append(s) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ return(out) }}
+{% endmacro %}
+
 {#- Submission-metadata keys excluded from the survey melt, per source.
     Extendable via taf_metrics.<source>.extra_exclude_keys. -#}
 {% macro taf_exclude_keys(source_name) %}

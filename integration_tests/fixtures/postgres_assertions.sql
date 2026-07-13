@@ -51,5 +51,45 @@ begin
    where location_completeness = 1.0 and survey_id = 'enrollment' and date = '2026-07-01';
   if n != 1 then raise exception 'location completeness for kobo enrollment 2026-07-01 wrong'; end if;
 
+  -- ============ Phase 2: question definitions ============
+
+  -- label join via form_map (Enrollment's display name does NOT normalize to
+  -- its table name, so this proves the explicit mapping path)
+  select question_label into s from analytics_taf_metrics.survey_answers
+   where submission_id = 'kobo-uuid-1' and question = 'group_a/consent';
+  if s != 'Do you consent?' then raise exception 'question_label join failed: got %', s; end if;
+
+  -- choice decoding: coded answers -> labels
+  select answer_label into s from analytics_taf_metrics.survey_answers
+   where submission_id = 'kobo-uuid-1' and question = 'group_a/consent';
+  if s != 'Yes' then raise exception 'answer_label: expected Yes, got %', s; end if;
+  select answer_label into s from analytics_taf_metrics.survey_answers
+   where submission_id = 'kobo-uuid-2' and question = 'group_a/consent';
+  if s != 'No' then raise exception 'answer_label: expected No, got %', s; end if;
+
+  -- question metadata (heuristic table-name path for Daily Issue Form)
+  select question_type into s from analytics_taf_metrics.survey_answers
+   where submission_id = 'kobo-uuid-10' and question = 'issue_type';
+  if s != 'select_multiple' then raise exception 'question_type: expected select_multiple, got %', s; end if;
+
+  -- exactly the 6 kobo answers with definitions get labels; scto/commcare stay null
+  select count(*) into n from analytics_taf_metrics.survey_answers where question_label is not null;
+  if n != 6 then raise exception 'labeled answers: expected 6, got %', n; end if;
+  select count(*) into n from analytics_taf_metrics.survey_answers
+   where source_system != 'kobotoolbox' and question_label is not null;
+  if n != 0 then raise exception 'non-kobo rows must have null question_label'; end if;
+
+  -- definition join must not fan out the answers grain
+  select count(*) into n from analytics_taf_metrics.survey_answers;
+  if n != 15 then raise exception 'survey_answers fanned out after definition join: %', n; end if;
+
+  -- multi-select explosion: "outage water" -> 2 rows with decoded labels
+  select count(*) into n from analytics_taf_metrics.survey_answer_choices
+   where submission_id = 'kobo-uuid-10';
+  if n != 2 then raise exception 'survey_answer_choices: expected 2 rows, got %', n; end if;
+  select choice_label into s from analytics_taf_metrics.survey_answer_choices
+   where submission_id = 'kobo-uuid-10' and choice_value = 'water';
+  if s != 'Water supply' then raise exception 'choice_label: expected Water supply, got %', s; end if;
+
   raise notice 'all integration assertions passed';
 end $$;

@@ -9,6 +9,9 @@ vars:
     kobotoolbox:
       schema: staging
       tables: [enrollment, daily_issue_form]
+      definitions_table: asset_contents
+      form_map:
+        enrollment: aEnroll123
     surveycto:
       schema: staging
       tables: [household_survey]

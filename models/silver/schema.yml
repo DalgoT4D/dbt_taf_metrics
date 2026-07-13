@@ -38,6 +38,31 @@ models:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: [source_system, worker_id]
 
+  - name: survey_questions
+    description: >
+      Question dimension from connector form-definition streams (Phase 2).
+      Latest definition version per (survey, question).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_system, survey_id, question]
+    columns:
+      - name: question
+        tests: [not_null]
+
+  - name: survey_choices
+    description: Choice-list dimension decoding coded answers to labels.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_system, survey_id, choice_list, value]
+
+  - name: survey_answer_choices
+    description: >
+      Multi-select answers exploded to one row per selected choice with the
+      decoded label.
+    columns:
+      - name: choice_value
+        tests: [not_null]
+
   - name: messages
     description: >
       One row per chat message across Glific / Turn.io, per the standardized
